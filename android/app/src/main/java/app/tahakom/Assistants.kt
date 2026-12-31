@@ -33,7 +33,8 @@ object Assistants {
         "deepseek" -> prefs.deepseekModel
         "gemini_flash" -> prefs.geminiFlashModel
         "claude" -> prefs.claudeModel
-        "moai" -> prefs.moaiModel
+        // One model, always: the vision model, which screen control needs.
+        "moai" -> MoAi.DEFAULT_MODEL
         else -> ""
     }
 
@@ -43,9 +44,14 @@ object Assistants {
         return when (prefs.provider) {
             "openrouter" -> prefs.openrouterModels.firstOrNull { it.id == id }?.name?.substringAfter(": ")
             "chatgpt" -> prefs.chatGptModels.firstOrNull { it.id == id }?.name
+            "moai" -> moaiLabel(prefs)
             else -> null
         }?.takeIf { it.isNotBlank() } ?: displayName(prefs.provider, id)
     }
+
+    /** The Worker's own name for the single mo-ai model, for example "Gemma 4". */
+    fun moaiLabel(prefs: Prefs): String =
+        prefs.moaiModels.firstOrNull { it.id == MoAi.DEFAULT_MODEL }?.label?.takeIf { it.isNotBlank() } ?: "Gemma 4"
 
     fun displayName(provider: String, id: String): String {
         if (id.isBlank()) return provider(provider).title
@@ -70,8 +76,7 @@ object Assistants {
             "chatgpt" -> return prefs.chatGptModels.map { Model(it.id, it.name, it.description) }.let { list ->
                 if (list.any { it.id == current }) list else listOf(Model(current, displayName(provider, current))) + list
             }
-            "moai" -> return prefs.moaiModels.map { Model(it.id, it.label, if (it.vision) "vision" else it.maker) }
-                .let { list -> if (list.any { it.id == current }) list else listOf(Model(current, displayName(provider, current))) + list }
+            "moai" -> return listOf(Model(current, moaiLabel(prefs)))
             "skydive" -> return listOf(Model("", "Skydive"))
             else -> emptyList()
         }

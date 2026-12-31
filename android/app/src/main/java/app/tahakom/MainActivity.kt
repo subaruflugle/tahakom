@@ -1115,7 +1115,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val access = AgentService.instance != null
+        val access = controlsEnabled()
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val on = AgentService.instance?.sessionOn == true
 
@@ -1218,6 +1218,20 @@ class MainActivity : Activity() {
     private fun setupRequired(access: Boolean, mic: Boolean) = setupSteps(access, mic).any { !it.second }
 
     /** The setup shows one step at a time. The battery step is optional and comes last. */
+    /**
+     * The switch in the system's accessibility list is the truth the user sees. Reading it means the setup
+     * moves on even when the system has not bound the service yet (or bound it late), instead of sitting on
+     * step 1 while the toggle on his phone is already on.
+     */
+    private fun controlsEnabled(): Boolean {
+        if (AgentService.instance != null) return true
+        return runCatching {
+            val wanted = ComponentName(this, AgentService::class.java)
+            val listed = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            listed.split(':').any { it.equals(wanted.flattenToString(), true) || it.equals(wanted.flattenToShortString(), true) }
+        }.getOrDefault(false)
+    }
+
     private fun renderSetupBanner(access: Boolean, mic: Boolean) {
         setupBanner.removeAllViews()
         val steps = setupSteps(access, mic)
@@ -1728,7 +1742,7 @@ class MainActivity : Activity() {
     private fun renderHeroChips() {
         heroChips.removeAllViews()
         val assistant = Assistants.provider(prefs.provider)
-        heroChips.addView(chip(Assistants.currentName(prefs), assistant.icon, primary = true) { showModelSheet() },
+        heroChips.addView(chip(Assistants.currentName(prefs), assistant.icon, menu = false, primary = true) { },
             LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(10f) })
 
         val row = LinearLayout(this).apply {
@@ -2395,7 +2409,7 @@ class MainActivity : Activity() {
     private fun renderPermissions() {
         permList.removeAllViews()
         optionalPermList.removeAllViews()
-        val access = AgentService.instance != null
+        val access = controlsEnabled()
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val battery = isBatteryUnrestricted()
         val assist = getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true

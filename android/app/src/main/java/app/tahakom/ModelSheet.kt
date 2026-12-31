@@ -224,7 +224,7 @@ class ModelSheet(
         val p = Assistants.provider(shown)
         val connected = prefs.hasCredentialsFor(shown)
         detail.addView(text(p.title, 19f, DivePalette.INK, bold = true))
-        detail.addView(text(str(ABOUT.getValue(shown)), 13f, DivePalette.DETAIL),
+        detail.addView(text(str(ABOUT[shown] ?: R.string.about_moai), 13f, DivePalette.DETAIL),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f); bottomMargin = dp(12f) })
 
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -457,6 +457,7 @@ class ModelSheet(
             "deepseek" to R.string.about_deepseek,
             "openrouter" to R.string.about_openrouter,
             "claude" to R.string.about_claude,
+            "moai" to R.string.about_moai,
         )
     }
 }

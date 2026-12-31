@@ -436,6 +436,7 @@
     <string name="confirm_ask">Ask first</string>
     <string name="confirm_ask_about">You approve sensitive actions before they run.</string>
     <string name="confirm_yolo_about">Runs everything without asking you.</string>
+    <string name="about_moai">Your own provider: Mo AI on your account, running Gemma 4, which can see the screen.</string>
     <string name="about_skydive">Watches your screen live and talks with you. Uses your ChatGPT account.</string>
     <string name="about_gemini_live">Live voice conversation from Google.</string>
     <string name="about_openai_realtime">Live voice conversation with an OpenAI key.</string>

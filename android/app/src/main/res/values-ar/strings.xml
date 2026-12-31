@@ -436,6 +436,7 @@
     <string name="confirm_ask">اسألني أولًا</string>
     <string name="confirm_ask_about">توافق على الإجراءات الحساسة قبل تنفيذها.</string>
     <string name="confirm_yolo_about">ينفّذ كل شيء دون أن يسألك.</string>
+    <string name="about_moai">مزوّدك الخاص: Mo AI على حسابك، بموديل Gemma 4 اللي يشوف الشاشة.</string>
     <string name="about_skydive">يرى شاشتك مباشرة ويتحدث معك عبر حسابك في ChatGPT.</string>
     <string name="about_gemini_live">محادثة صوتية مباشرة من Google.</string>
     <string name="about_openai_realtime">محادثة صوتية مباشرة بمفتاح OpenAI.</string>

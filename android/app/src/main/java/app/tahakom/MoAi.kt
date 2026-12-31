@@ -123,7 +123,7 @@ object MoAi {
         return out
     }
 
-    /** One planning turn. The system prompt rides inside the user message because the Worker builds its own. */
+    /** One planning turn: the operator contract goes in `system`, the request itself in the user message. */
     suspend fun chat(
         base: String,
         token: String,
@@ -132,8 +132,7 @@ object MoAi {
         text: String,
         image: String?,
     ): String = withContext(Dispatchers.IO) {
-        val content = if (system.isBlank()) text else system.trimEnd() + "\n\n" + text
-        val user = JSONObject().put("role", "user").put("content", content)
+        val user = JSONObject().put("role", "user").put("content", text)
         if (!image.isNullOrBlank()) {
             user.put("images", JSONArray().put("data:image/jpeg;base64,$image"))
         }
@@ -141,6 +140,9 @@ object MoAi {
             .put("model", model)
             .put("messages", JSONArray().put(user))
             .put("noDraw", true) // never spend an image generation on a planning turn
+            // The Worker used to answer with its own chat system prompt and the command grammar never
+            // reached the model, so it replied in prose and nothing was executed. It now takes ours.
+            .apply { if (system.isNotBlank()) put("system", system) }
             .toString()
         val req = Request.Builder()
             .url(baseOf(base) + "/api/chat")

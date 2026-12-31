@@ -131,6 +131,21 @@ class AgentService : AccessibilityService(), Voice.Listener {
     private var volPttActive = false
 
     override fun onServiceConnected() {
+        // A throw in here leaves instance == null: the setup never advances and no action can run, with
+        // nothing in the log to say why. Keep the failure visible instead of letting the service die.
+        try {
+            connect()
+        } catch (t: Throwable) {
+            runCatching {
+                L.init(filesDir)
+                L.i(TAG, "service connect failed: ${t.javaClass.simpleName}: ${t.message}")
+                t.stackTrace.take(6).forEach { L.i(TAG, "  at $it") }
+                recordFault("controls", "connect: ${t.message ?: t.javaClass.simpleName}")
+            }
+        }
+    }
+
+    private fun connect() {
         L.init(filesDir)
         prefs = Prefs(this)
         memory = Memory(this)
