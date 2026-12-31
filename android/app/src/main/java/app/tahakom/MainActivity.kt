@@ -43,6 +43,8 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -1225,11 +1227,19 @@ class MainActivity : Activity() {
      */
     private fun controlsEnabled(): Boolean {
         if (AgentService.instance != null) return true
-        return runCatching {
+        val byManager = runCatching {
+            getSystemService(AccessibilityManager::class.java)
+                ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                ?.any { it.resolveInfo?.serviceInfo?.packageName == packageName } == true
+        }.getOrDefault(false)
+        if (byManager) return true
+        val bySetting = runCatching {
             val wanted = ComponentName(this, AgentService::class.java)
             val listed = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             listed.split(':').any { it.equals(wanted.flattenToString(), true) || it.equals(wanted.flattenToShortString(), true) }
         }.getOrDefault(false)
+        android.util.Log.i("PhoneDive", "controls: manager=$byManager setting=$bySetting service=${AgentService.instance != null}")
+        return bySetting
     }
 
     private fun renderSetupBanner(access: Boolean, mic: Boolean) {

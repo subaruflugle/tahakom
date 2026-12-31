@@ -17,8 +17,8 @@ android {
         applicationId = "app.tahakom"
         minSdk = 30
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.0.13"
+        versionCode = 16
+        versionName = "1.0.14"
         // Phones only. The x86 libraries are for emulators and added more than 110 MB.
         // Phones ship arm64 + armeabi; the emulator test build passes -Pabis=x86_64.
         val abis = (project.findProperty("abis") as String?)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
