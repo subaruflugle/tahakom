@@ -1,0 +1,177 @@
+name: PhoneDive
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CURRENT_PROJECT_VERSION: 22
+    MARKETING_VERSION: "1.0.1"
+    IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+packages:
+  CellUse:
+    path: .
+  CellUseNative:
+    path: Runtime
+  DeviceHubKit:
+    path: .build/devicehub/Packages/DeviceHubKit
+  DiveVoice:
+    path: Voice
+targets:
+  DeviceHubLive:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: .build/devicehub/Sources/DeviceHubLive
+        excludes:
+          # Reads the device name through private APIs (MobileGestalt). PhoneDive does not use it.
+          - DeviceHubCurrentDeviceName.swift
+    dependencies:
+      - framework: .build/devicehub/Rust/Artifacts/DeviceHubFFI.xcframework
+        embed: false
+        link: false
+      - package: DeviceHubKit
+        product: DeviceHubCore
+        link: false
+      - package: DeviceHubKit
+        product: DeviceHubClient
+        link: false
+      - package: DeviceHubKit
+        product: DeviceHubDiagnostics
+        link: false
+      - package: DeviceHubKit
+        product: DeviceHubPersistence
+        link: false
+      - package: DeviceHubKit
+        product: DeviceHubTransport
+        link: false
+    settings:
+      base:
+        DEFINES_MODULE: YES
+        PRODUCT_MODULE_NAME: DeviceHubLive
+        SKIP_INSTALL: YES
+        SWIFT_INSTALL_OBJC_HEADER: NO
+  PhoneDiveTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Templates/EmbeddedTunnel/PacketTunnelProvider.swift
+    configFiles:
+      Debug: Config/Project.xcconfig
+      Release: Config/Project.xcconfig
+    dependencies:
+      - package: CellUse
+        product: CellUseTunnel
+    settings:
+      base:
+        INFOPLIST_FILE: Templates/EmbeddedTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Templates/EmbeddedTunnel/Tunnel.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID).tunnel
+        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  PhoneDiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PhoneDiveActivity
+      - path: PhoneDiveShared
+      - path: PhoneDiveApp/Resources
+    configFiles:
+      Debug: Config/Project.xcconfig
+      Release: Config/Project.xcconfig
+    settings:
+      base:
+        INFOPLIST_FILE: Config/Activity.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID).activity
+        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PHONE_WIDGET"
+        SKIP_INSTALL: YES
+  PhoneDive:
+    type: application
+    platform: iOS
+    sources:
+      - path: PhoneDiveApp
+        excludes:
+          - Resources
+      - path: PhoneDiveApp/Resources
+      - path: PhoneDiveShared
+      - path: Runtime/Sources/PhoneProbeRouting
+      - path: THIRD_PARTY_NOTICES.md
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+      - path: NOTICE
+        buildPhase: resources
+      - path: PHONEDIVE-LICENSE
+        buildPhase: resources
+      - path: PHONEDIVE-NOTICE.md
+        buildPhase: resources
+      - path: Licenses/DeviceHub-MIT.txt
+        buildPhase: resources
+    configFiles:
+      Debug: Config/Project.xcconfig
+      Release: Config/Project.xcconfig
+    dependencies:
+      - target: DeviceHubLive
+        embed: false
+      - framework: .build/devicehub/Rust/Artifacts/DeviceHubFFI.xcframework
+        embed: false
+      - framework: .build/sdk/WebRTC.xcframework
+        embed: true
+        codeSign: true
+      - package: CellUseNative
+        product: PhoneProbeCore
+      - package: CellUseNative
+        product: CellUseRuntime
+      - package: CellUse
+      - package: CellUse
+        product: CellUseTunnel
+      - target: PhoneDiveActivity
+        embed: true
+      - target: PhoneDiveTunnel
+        embed: true
+      - package: DeviceHubKit
+        product: DeviceHubMedia
+      - package: DeviceHubKit
+        product: DeviceHubCore
+      - package: DeviceHubKit
+        product: DeviceHubClient
+      - package: DeviceHubKit
+        product: DeviceHubDiagnostics
+      - package: DeviceHubKit
+        product: DeviceHubPersistence
+      - package: DeviceHubKit
+        product: DeviceHubTransport
+      - package: DiveVoice
+    postBuildScripts:
+      - name: Strip unused FluidAudio LuxTtsG2p word list
+        basedOnDependencyAnalysis: false
+        script: rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/FluidAudio_LuxTtsG2pResources.bundle"
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Templates/EmbeddedTunnel/Host.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: PhoneDiveApp/PhoneDiveBridge.h
+        INFOPLIST_FILE: Config/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(PHONEDIVE_BUNDLE_ID)
+        DEVELOPMENT_TEAM: $(PHONEDIVE_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+schemes:
+  PhoneDive:
+    build:
+      targets:
+        PhoneDive: all
+        PhoneDiveTunnel: all
+        PhoneDiveActivity: all
+    run:
+      config: Debug
